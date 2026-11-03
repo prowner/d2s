@@ -478,7 +478,9 @@ export enum EItemQuality {
 }
 
 export interface IDemon {
+  /** Whether `index` is a super unique; the writer keeps the super unique type flag (in b11_15) in step. */
   isSuperUnique: number;
+  /** The super unique's row in superuniques.txt plus one, or for another demon its row in monstats.txt plus one. */
   index: number;
   difficulty: number;
   difficulty2: number;
@@ -486,11 +488,16 @@ export interface IDemon {
   levelId: number;
   level: number;
   isDesecrated: number;
+  /**
+   * The monster's name seed: it picks the random name of a unique, and an Aura Enchanted demon's aura (the first roll of
+   * a seed started from it, modulo the auras its level allows).
+   */
+  nameSeed: number;
   mods: number[];
   stats: number[];
   _unknown_data: {
     b1_4: Uint8Array;
-    b9_15: Uint8Array;
+    b11_15: Uint8Array;
     b17_28: Uint8Array;
     b31_32: Uint8Array;
     b35_57: Uint8Array;

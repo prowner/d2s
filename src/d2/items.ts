@@ -92,6 +92,22 @@ export async function writeGolemItems(char: types.ID2S, constants: types.IConsta
   return writer.ToArray();
 }
 
+const MONTYPEFLAG_SUPERUNIQUE = 0x02;
+const MONTYPEFLAG_UNIQUE = 0x08;
+
+/**
+ * b11_15 starts with the game's monster type flags: 0x0a (super unique, unique) for a super unique, 0x08 for a demon
+ * made unique (one Bind Demon gave modifiers), 0x00 for a normal one. The super unique flag is kept in step with
+ * `isSuperUnique`, so switching it keeps a demon the game loads.
+ */
+function demonB11_15(demon: types.IDemon) {
+  const bytes = Uint8Array.from(demon._unknown_data.b11_15);
+  bytes[0] = demon.isSuperUnique
+    ? bytes[0] | MONTYPEFLAG_SUPERUNIQUE | MONTYPEFLAG_UNIQUE
+    : bytes[0] & ~MONTYPEFLAG_SUPERUNIQUE;
+  return bytes;
+}
+
 export async function readDemon(char: types.ID2S, reader: BitReader, constants: types.IConstantData, config: types.IConfig) {
   reader.SkipBytes(2);
   const header = reader.ReadString(2); // 0x6C 0x66 lf Demon header
@@ -106,7 +122,8 @@ export async function readDemon(char: types.ID2S, reader: BitReader, constants: 
     char.demon._unknown_data.b1_4 = reader.ReadBytes(3);
     char.demon.isSuperUnique = reader.ReadUInt16() === 2 ? 1 : 0;
     char.demon.index = reader.ReadUInt16();
-    char.demon._unknown_data.b9_15 = reader.ReadBytes(6);
+    char.demon.nameSeed = reader.ReadUInt16();
+    char.demon._unknown_data.b11_15 = reader.ReadBytes(4);
     char.demon.difficulty = reader.ReadUInt8();
     char.demon._unknown_data.b17_28 = reader.ReadBytes(11);
     char.demon.levelId = reader.ReadUInt16();
@@ -134,7 +151,14 @@ export async function writeDemon(char: types.ID2S, constants: types.IConstantDat
     writer.WriteArray(char.demon._unknown_data.b1_4);
     writer.WriteUInt16(char.demon.isSuperUnique ? 2 : 1);
     writer.WriteUInt16(char.demon.index);
-    writer.WriteArray(char.demon._unknown_data.b9_15);
+    // A demon read before the name seed was known (kept by the Hero Editor in localStorage) still has these bytes as b9_15.
+    const legacyBytes = (char.demon._unknown_data as { b9_15?: Uint8Array }).b9_15;
+    if (char.demon.nameSeed === undefined && legacyBytes) {
+      writer.WriteArray(legacyBytes);
+    } else {
+      writer.WriteUInt16(char.demon.nameSeed);
+      writer.WriteArray(demonB11_15(char.demon));
+    }
     writer.WriteUInt8(char.demon.difficulty);
     writer.WriteArray(char.demon._unknown_data.b17_28);
     writer.WriteUInt16(char.demon.levelId);
