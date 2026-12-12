@@ -77,7 +77,7 @@ describe("items", () => {
 describe("body part items", () => {
   const config = { extendedStash: false } as types.IConfig;
   const bodyPart = (type: string, monsterId: number) =>
-    ({
+    (({
       identified: 1,
       socketed: 0,
       new: 0,
@@ -101,7 +101,7 @@ describe("body part items", () => {
       body_part_monster_id: monsterId,
       magic_attributes: [],
       version: "5",
-    } as unknown as types.IItem);
+    } as unknown) as types.IItem);
 
   for (const type of ["jaw", "spe", "hrt", "brz", "eyz", "hrn"]) {
     it(`should round-trip the monster id of ${type}`, async () => {
