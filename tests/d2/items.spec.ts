@@ -7,6 +7,7 @@ import { constants } from "../../src/data/versions/96_constant_data";
 import { BitReader } from "../../src/binary/bitreader";
 import { read } from "../../src/d2/d2s";
 import * as version99 from "../../src/data/versions/99_constant_data";
+import * as version105 from "../../src/data/versions/105_constant_data";
 
 describe("items", () => {
   const config = {
@@ -71,4 +72,46 @@ describe("items", () => {
     expect(char.header.version).to.eq(99);
     expect(char.items.length).to.eq(86);
   });
+});
+
+describe("body part items", () => {
+  const config = { extendedStash: false } as types.IConfig;
+  const bodyPart = (type: string, monsterId: number) =>
+    ({
+      identified: 1,
+      socketed: 0,
+      new: 0,
+      is_ear: 0,
+      starter_item: 0,
+      simple_item: 0,
+      ethereal: 0,
+      personalized: 0,
+      given_runeword: 0,
+      location_id: 0,
+      equipped_id: 0,
+      position_x: 3,
+      position_y: 1,
+      alt_position_id: 1,
+      type,
+      id: 0x12345678,
+      level: 30,
+      quality: 2,
+      multiple_pictures: 0,
+      class_specific: 0,
+      body_part_monster_id: monsterId,
+      magic_attributes: [],
+      version: "5",
+    } as unknown as types.IItem);
+
+  for (const type of ["jaw", "spe", "hrt", "brz", "eyz", "hrn"]) {
+    it(`should round-trip the monster id of ${type}`, async () => {
+      const bytes = await writeItem(bodyPart(type, 517), 0x69, version105.constants, config);
+      const item = await readItem(new BitReader(bytes), 0x69, version105.constants, config);
+      expect(item.type).to.eq(type);
+      expect(item.body_part_monster_id).to.eq(517);
+      expect(item.position_x).to.eq(3);
+      expect(item.magic_attributes).to.eql([]);
+      expect(await writeItem(item, 0x69, version105.constants, config)).to.eql(bytes);
+    });
+  }
 });

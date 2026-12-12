@@ -370,6 +370,7 @@ export interface IItem {
   item_quality: EItemQuality;
   categories?: string[];
   file_index: number;
+  body_part_monster_id?: number;
   auto_affix_id: number;
   _unknown_data: {
     b0_3?: Uint8Array;

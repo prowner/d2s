@@ -102,9 +102,7 @@ const MONTYPEFLAG_UNIQUE = 0x08;
  */
 function demonB11_15(demon: types.IDemon) {
   const bytes = Uint8Array.from(demon._unknown_data.b11_15);
-  bytes[0] = demon.isSuperUnique
-    ? bytes[0] | MONTYPEFLAG_SUPERUNIQUE | MONTYPEFLAG_UNIQUE
-    : bytes[0] & ~MONTYPEFLAG_SUPERUNIQUE;
+  bytes[0] = demon.isSuperUnique ? bytes[0] | MONTYPEFLAG_SUPERUNIQUE | MONTYPEFLAG_UNIQUE : bytes[0] & ~MONTYPEFLAG_SUPERUNIQUE;
   return bytes;
 }
 
@@ -296,6 +294,10 @@ export async function readItem(
         item.low_quality_id = reader.ReadUInt8(3);
         break;
       case Quality.Normal:
+        // monster body parts (not ears) store the monster id they came from
+        if (item.categories?.includes("Body Part")) {
+          item.body_part_monster_id = reader.ReadUInt16(10);
+        }
         break;
       case Quality.Superior:
         item.file_index = reader.ReadUInt8(3);
@@ -509,6 +511,9 @@ export async function writeItem(
         writer.WriteUInt8(item.low_quality_id, 3);
         break;
       case Quality.Normal:
+        if (item.categories?.includes("Body Part")) {
+          writer.WriteUInt16(Math.min(item.body_part_monster_id || 0, 1023), 10);
+        }
         break;
       case Quality.Superior:
         writer.WriteUInt8(item.file_index || 0, 3);
